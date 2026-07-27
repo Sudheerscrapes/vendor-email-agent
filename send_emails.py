@@ -57,6 +57,7 @@ FROM_NAME = env("FROM_NAME", required=True)
 REPLY_TO = env("REPLY_TO", SMTP_USER)
 PHYSICAL_ADDRESS = env("PHYSICAL_ADDRESS", required=True)
 UNSUBSCRIBE_EMAIL = env("UNSUBSCRIBE_EMAIL", SMTP_USER)
+CC_ADDRESSES = ["tarun@adeptscripts.com", "anudeep@adeptscripts.com"]
 
 MAX_PER_RUN = int(env("MAX_PER_RUN", "400"))
 DELAY_SECONDS = int(env("DELAY_SECONDS", "45"))
@@ -102,6 +103,8 @@ def build_message(to_addr, subject, body_template):
     msg["Subject"] = subject
     msg["From"] = formataddr((FROM_NAME, SMTP_USER))
     msg["To"] = to_addr
+    if CC_ADDRESSES:
+        msg["Cc"] = ", ".join(CC_ADDRESSES)
     msg["Reply-To"] = REPLY_TO
     return msg
 
@@ -135,8 +138,9 @@ def main():
 
         for i, addr in enumerate(batch, 1):
             msg = build_message(addr, subject, body_template)
+            envelope_recipients = [addr] + CC_ADDRESSES
             try:
-                server.sendmail(SMTP_USER, [addr], msg.as_string())
+                server.sendmail(SMTP_USER, envelope_recipients, msg.as_string())
                 append_sent_log(SENT_LOG_FILE, addr, "sent")
                 sent_count += 1
                 print(f"[{i}/{len(batch)}] sent -> {addr}")
